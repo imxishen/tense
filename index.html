@@ -69,6 +69,7 @@
     border: 2px solid #101010;
   }
   .cell {
+    position: relative;
     background: #262626;
     padding: clamp(6px, 1.2vh, 14px) clamp(8px, 1vw, 16px);
     display: flex;
@@ -129,6 +130,22 @@
   .cell.wrong .standard .tag { color: #f08a84; }
   .cell .standard .ans { color: #ffe1b8; }
   .cell .standard .note { color: #9c927c; font-size: 0.85em; }
+  .cell .redo {
+    display: none;
+    position: absolute;
+    top: clamp(5px, 1vh, 10px);
+    right: clamp(6px, 0.8vw, 12px);
+    font: inherit;
+    font-size: clamp(12px, 1.8vh, 15px);
+    background: #3a2624;
+    color: #f3a49f;
+    border: 1px solid #d9534f;
+    border-radius: 6px;
+    padding: 2px 12px;
+    cursor: pointer;
+  }
+  .cell .redo:hover { background: #4a2d2a; }
+  .cell.wrong .redo { display: block; }
 </style>
 </head>
 <body>
@@ -149,7 +166,9 @@ const COLS = ["一般", "进行", "完成", "完成进行"];
 const CELLS = [
   // 现在
   ["一般现在时",     "do / does", "动词原形 / 第三人称单数 + s",
-    "do/does", "does/do", "do", "verb/verb+s", "v/v+s"],
+    "do/does", "does/do", "do", "verb/verb+s", "v/v+s",
+    "do/does 动词原形/三单+s", "do/does 动词原形/第三人称单数+s",
+    "动词原形/三单+s", "动词原形/第三人称单数+s"],
   ["现在进行时",     "be doing", "am / is / are doing",
     "be doing", "be+doing", "am/is/are doing", "am/is/are+doing"],
   ["现在完成时",     "have / has done", "",
@@ -158,7 +177,7 @@ const CELLS = [
     "have/has been doing", "have/has+been+doing"],
   // 过去
   ["一般过去时",     "did", "动词过去式",
-    "did", "verb+ed", "v+ed"],
+    "did", "verb+ed", "v+ed", "did 动词过去式", "动词过去式"],
   ["过去进行时",     "was / were doing", "",
     "was/were doing", "was/were+doing"],
   ["过去完成时",     "had done", "",
@@ -248,7 +267,12 @@ CELLS.forEach((cell, i) => {
   input.spellcheck = false;
   const std = document.createElement("div");
   std.className = "standard";
-  d.append(nameEl, input, std);
+  const redo = document.createElement("button");
+  redo.type = "button";
+  redo.className = "redo";
+  redo.textContent = "重做";
+  redo.title = "这一格重新填";
+  d.append(nameEl, input, std, redo);
   table.appendChild(d);
   inputs.push(input);
 
@@ -284,6 +308,17 @@ CELLS.forEach((cell, i) => {
       const next = inputs.find(inp => !inp.readOnly);
       if (next) next.focus();
     }
+  });
+  redo.addEventListener("click", () => {
+    if (!d.classList.contains("wrong")) return;
+    d.classList.remove("judged", "wrong");
+    input.readOnly = false;
+    input.placeholder = "填英文结构，回车确认";
+    std.innerHTML = "";
+    judgedCount--;
+    updateScore();
+    input.focus();
+    input.select();
   });
   input.addEventListener("blur", () => {
     if (input.value.trim() !== "") judge();
