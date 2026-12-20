@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>英语时态结构练习</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    height: 100dvh;
+    overflow: hidden;
+    background: #191919;
+    color: #e8ddc9;
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 14px 12px;
+    gap: 8px;
+  }
+  header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    min-height: 38px;
+  }
+  header h1 {
+    font-size: clamp(17px, 2.2vh, 24px);
+    color: #ff8c4a;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+  header .hint {
+    font-size: clamp(12px, 1.7vh, 15px);
+    color: #a99f8a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  header .spacer { flex: 1; }
+  #score {
+    font-size: clamp(13px, 1.9vh, 17px);
+    color: #e8ddc9;
+    white-space: nowrap;
+  }
+  #score b { color: #7ed491; }
+  #reset {
+    font: inherit;
+    font-size: clamp(13px, 1.9vh, 16px);
+    background: #2e2e2e;
+    color: #ff8c4a;
+    border: 1px solid #4a4a4a;
+    border-radius: 8px;
+    padding: 6px 16px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  #reset:hover { background: #3a3a3a; border-color: #ff8c4a; }
+
+  .table {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 0.72fr repeat(4, 1fr);
+    grid-template-rows: 0.5fr repeat(4, 1fr);
+    gap: 2px;
+    background: #101010;
+    border: 2px solid #101010;
+  }
+  .cell {
+    background: #262626;
+    padding: clamp(6px, 1.2vh, 14px) clamp(8px, 1vw, 16px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(4px, 0.9vh, 10px);
+    min-width: 0;
+    min-height: 0;
+  }
+  .cell.head {
+    background: #2e2a24;
+    color: #ff8c4a;
+    font-weight: 700;
+    font-size: clamp(15px, 2.6vh, 26px);
+    justify-content: center;
+  }
+  .cell.rowhead {
+    background: #2e2a24;
+    color: #ff8c4a;
+    font-weight: 700;
+    font-size: clamp(15px, 2.6vh, 26px);
+  }
+  .cell .name {
+    color: #ff8c4a;
+    font-weight: 700;
+    font-size: clamp(14px, 2.3vh, 23px);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .cell input {
+    font: inherit;
+    width: 100%;
+    background: #1c1c1c;
+    color: #f2ead8;
+    border: 1.5px solid #4a4a4a;
+    border-radius: 7px;
+    padding: clamp(4px, 0.9vh, 9px) 10px;
+    font-size: clamp(13px, 2.1vh, 20px);
+    outline: none;
+  }
+  .cell input::placeholder { color: #6f675a; font-size: 0.82em; }
+  .cell input:focus { border-color: #ff8c4a; background: #211d18; }
+  .cell input[readonly] { cursor: default; }
+  .cell.correct input { border-color: #4caf6d; color: #9fe3b1; background: #1b2a1f; }
+  .cell.wrong input   { border-color: #d9534f; color: #f3a49f; background: #2c1d1c; }
+  .cell .standard {
+    font-size: clamp(12px, 1.9vh, 18px);
+    line-height: 1.3;
+    color: #cfc4ab;
+    min-height: 2.6em;
+    visibility: hidden;
+  }
+  .cell.judged .standard { visibility: visible; }
+  .cell .standard .tag { font-weight: 700; }
+  .cell.correct .standard .tag { color: #7ed491; }
+  .cell.wrong .standard .tag { color: #f08a84; }
+  .cell .standard .ans { color: #ffe1b8; }
+  .cell .standard .note { color: #9c927c; font-size: 0.85em; }
+</style>
+</head>
+<body>
+<header>
+  <h1>英语时态结构练习</h1>
+  <span class="hint">在格子里填英文结构，按回车确认，标准答案会显示在你的答案下方；空着按回车 = 不会，直接看答案</span>
+  <span class="spacer"></span>
+  <span id="score">已确认 0/16 · 答对 <b>0</b></span>
+  <button id="reset" type="button">清空重练</button>
+</header>
+<div class="table" id="table"></div>
+
+<script>
+"use strict";
+// 每格: [中文名, 标准答案显示, 补充说明(可空), 可接受的写法...]
+const ROWS = ["现在", "过去", "将来", "过去将来"];
+const COLS = ["一般", "进行", "完成", "完成进行"];
+const CELLS = [
+  // 现在
+  ["一般现在时",     "do / does", "动词原形 / 第三人称单数 + s",
+    "do/does", "does/do", "do", "verb/verb+s", "v/v+s"],
+  ["现在进行时",     "am / is / are doing", "",
+    "am/is/are doing", "am/is/are+doing", "be doing"],
+  ["现在完成时",     "have / has done", "",
+    "have/has done", "have/has+done"],
+  ["现在完成进行时", "have / has been doing", "",
+    "have/has been doing", "have/has+been+doing"],
+  // 过去
+  ["一般过去时",     "did", "动词过去式",
+    "did", "verb+ed", "v+ed"],
+  ["过去进行时",     "was / were doing", "",
+    "was/were doing", "was/were+doing"],
+  ["过去完成时",     "had done", "",
+    "had done", "had+done"],
+  ["过去完成进行时", "had been doing", "",
+    "had been doing", "had+been+doing"],
+  // 将来
+  ["一般将来时",     "will do / am/is/are going to do", "",
+    "will do/be going to do", "be going to do/will do",
+    "will do/am/is/are going to do", "am/is/are going to do/will do",
+    "will do", "be going to do"],
+  ["将来进行时",     "will be doing", "",
+    "will be doing", "will+be+doing"],
+  ["将来完成时",     "will have done", "",
+    "will have done", "will+have+done"],
+  ["将来完成进行时", "will have been doing", "",
+    "will have been doing", "will+have+been+doing"],
+  // 过去将来
+  ["一般过去将来时", "would do / was/were going to do", "",
+    "would do/was/were going to do", "was/were going to do/would do",
+    "would do/was going to do", "was going to do/would do",
+    "would do", "was/were going to do"],
+  ["过去将来进行时", "would be doing", "",
+    "would be doing", "would+be+doing"],
+  ["过去将来完成时", "would have done", "",
+    "would have done", "would+have+done"],
+  ["过去将来完成进行时", "would have been doing", "",
+    "would have been doing", "would+have+been+doing"],
+];
+
+function normalize(s) {
+  return s.toLowerCase().trim()
+    .replace(/[，。；：]/g, " ")
+    .replace(/\s*\/\s*/g, "/")
+    .replace(/\s*\+\s*/g, "+")
+    .replace(/\s+/g, " ")
+    .replace(/[.。]$/, "");
+}
+// 斜杠组内顺序不敏感: am/is/are -> are/is/am 也算对
+function canonical(s) {
+  return normalize(s).split(" ").map(tok =>
+    tok.includes("/") ? tok.split("/").sort().join("/") : tok
+  ).join(" ");
+}
+function isCorrect(input, accepted) {
+  const c = canonical(input);
+  return accepted.some(a => canonical(a) === c);
+}
+
+const table = document.getElementById("table");
+const scoreEl = document.getElementById("score");
+const inputs = [];
+let judgedCount = 0, correctCount = 0;
+
+function updateScore() {
+  scoreEl.innerHTML = "已确认 " + judgedCount + "/16 · 答对 <b>" + correctCount + "</b>" +
+    (judgedCount === 16 ? (correctCount === 16 ? " · 全对！" : " · 练完啦") : "");
+}
+
+function addCell(cls, text) {
+  const d = document.createElement("div");
+  d.className = "cell " + cls;
+  d.textContent = text;
+  table.appendChild(d);
+  return d;
+}
+
+addCell("head", "时间 / 状态");
+COLS.forEach(c => addCell("head", c));
+
+CELLS.forEach((cell, i) => {
+  if (i % 4 === 0) addCell("rowhead", ROWS[i / 4]);
+  const [name, standard, note, ...accepted] = cell;
+  const d = document.createElement("div");
+  d.className = "cell";
+  const nameEl = document.createElement("div");
+  nameEl.className = "name";
+  nameEl.textContent = name;
+  const input = document.createElement("input");
+  input.type = "text";
+  input.placeholder = "填英文结构，回车确认";
+  input.autocomplete = "off";
+  input.autocapitalize = "off";
+  input.spellcheck = false;
+  const std = document.createElement("div");
+  std.className = "standard";
+  d.append(nameEl, input, std);
+  table.appendChild(d);
+  inputs.push(input);
+
+  function judge() {
+    if (d.classList.contains("judged")) return;
+    const val = input.value.trim();
+    const ok = val !== "" && isCorrect(val, accepted);
+    d.classList.add("judged", ok ? "correct" : "wrong");
+    input.readOnly = true;
+    if (val === "") input.placeholder = "（未填）";
+    judgedCount++;
+    if (ok) correctCount++;
+    std.innerHTML = "";
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = ok ? "✓ 标准：" : (val === "" ? "标准：" : "✗ 标准：");
+    const ans = document.createElement("span");
+    ans.className = "ans";
+    ans.textContent = standard;
+    std.append(tag, ans);
+    if (note) {
+      const n = document.createElement("span");
+      n.className = "note";
+      n.textContent = "（" + note + "）";
+      std.appendChild(n);
+    }
+    updateScore();
+  }
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      judge();
+      const next = inputs.find(inp => !inp.readOnly);
+      if (next) next.focus();
+    }
+  });
+  input.addEventListener("blur", () => {
+    if (input.value.trim() !== "") judge();
+  });
+});
+
+document.getElementById("reset").addEventListener("click", () => {
+  judgedCount = 0; correctCount = 0;
+  document.querySelectorAll(".cell.judged").forEach(d => {
+    d.classList.remove("judged", "correct", "wrong");
+  });
+  inputs.forEach(inp => {
+    inp.value = "";
+    inp.readOnly = false;
+    inp.placeholder = "填英文结构，回车确认";
+  });
+  updateScore();
+  inputs[0].focus();
+});
+
+updateScore();
+inputs[0].focus();
+</script>
+</body>
+</html>
